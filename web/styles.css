@@ -282,9 +282,15 @@ header.app-bar p {
 #list .result-button:focus-visible, #more:focus-visible { outline: 2px solid currentColor; }
 #result-count, #more { margin: 8px 12px; }
 
-.back-results {
-  min-height: 44px;
+.detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   margin: 0 0 12px;
+}
+
+.back-results, .back-scene {
+  min-height: 44px;
   padding: 6px 12px;
   color: var(--text);
   background: var(--surface-elevated);
@@ -293,4 +299,4 @@ header.app-bar p {
   font: inherit;
   cursor: pointer;
 }
-.back-results:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.back-results:focus-visible, .back-scene:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

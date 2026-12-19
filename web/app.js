@@ -7,6 +7,8 @@
   var showRecommend = true;
   var selectedId = null;
   var returnResultId = null;
+  var detailTrail = [];
+  var trailLimit = 50;
   var pageSize = 50;
   var hits = [];
   var visibleCount = 0;
@@ -38,6 +40,11 @@
   }
 
   function renderList() {
+    if (detailTrail.length) {
+      detailTrail = [];
+      var back = $("#detail .back-scene");
+      if (back) back.remove();
+    }
     hits = S2033.searchNodes(nodes, $("#search").value);
     if (selectedId != null && !hits.some(function (node) { return String(node.id) === selectedId; })) {
       selectedId = null;
@@ -74,6 +81,7 @@
         escapeHtml(n.story || "") + "</span>";
       button.addEventListener("click", function (event) {
         selectedId = event.currentTarget.getAttribute("data-id");
+        detailTrail = [];
         returnResultId = selectedId;
         syncSelection();
         renderDetail(selectedId);
@@ -107,6 +115,17 @@
       return button.getAttribute("data-id") === returnResultId;
     });
     (original || $("#search")).focus();
+  }
+
+  function focusPreviousScene() {
+    var prior = detailTrail.pop();
+    if (!prior) return;
+    selectedId = prior.id;
+    syncSelection();
+    renderDetail(selectedId);
+    var origin = $("#detail").querySelectorAll("a.next")[prior.link];
+    if (origin) origin.focus();
+    else focusDetail();
   }
 
   function renderDetail(id) {
@@ -170,15 +189,23 @@
       escapeHtml(node.story || "") +
       '</p><h2 tabindex="-1">' +
       escapeHtml(node.title) +
-      '</h2><button type="button" class="back-results">검색 결과로 돌아가기</button>' +
+      '</h2><div class="detail-actions">' +
+      (detailTrail.length ? '<button type="button" class="back-scene">이전 장면</button>' : '') +
+      '<button type="button" class="back-results">검색 결과로 돌아가기</button></div>' +
       (node.body ? renderBody(node.body) : "") +
       (choices || '<p class="empty">선택지 없음</p>');
 
     pane.querySelector(".back-results").addEventListener("click", focusResults);
-    pane.querySelectorAll("a.next").forEach(function (a) {
+    var previous = pane.querySelector(".back-scene");
+    if (previous) previous.addEventListener("click", focusPreviousScene);
+    pane.querySelectorAll("a.next").forEach(function (a, index) {
       a.addEventListener("click", function (ev) {
         ev.preventDefault();
-        selectedId = a.getAttribute("data-next");
+        var nextId = a.getAttribute("data-next");
+        if (!nextId || nextId === selectedId || !byId[nextId]) return;
+        detailTrail.push({ id: selectedId, link: index });
+        if (detailTrail.length > trailLimit) detailTrail.shift();
+        selectedId = nextId;
         syncSelection();
         renderDetail(selectedId);
         focusDetail();
