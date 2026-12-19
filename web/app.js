@@ -6,6 +6,7 @@
   var byId = {};
   var showRecommend = true;
   var selectedId = null;
+  var returnResultId = null;
   var pageSize = 50;
   var hits = [];
   var visibleCount = 0;
@@ -38,6 +39,13 @@
 
   function renderList() {
     hits = S2033.searchNodes(nodes, $("#search").value);
+    if (selectedId != null && !hits.some(function (node) { return String(node.id) === selectedId; })) {
+      selectedId = null;
+      returnResultId = null;
+      $("#detail").innerHTML = hits.length
+        ? '<p class="empty">검색 결과에서 인카운터를 고르세요.</p>'
+        : '<p class="empty">다른 단어로 검색해 보세요.</p>';
+    }
     $("#list").textContent = "";
     visibleCount = 0;
     appendResults(false);
@@ -66,9 +74,10 @@
         escapeHtml(n.story || "") + "</span>";
       button.addEventListener("click", function (event) {
         selectedId = event.currentTarget.getAttribute("data-id");
+        returnResultId = selectedId;
         syncSelection();
         renderDetail(selectedId);
-        $("#detail").scrollTop = 0;
+        focusDetail();
       });
       li.appendChild(button);
       ul.appendChild(li);
@@ -81,6 +90,23 @@
       : "검색 결과 없음";
     $("#more").hidden = visibleCount >= hits.length;
     if (moveFocus && first) first.focus();
+  }
+
+  function focusDetail() {
+    var pane = $("#detail");
+    var title = pane.querySelector("h2");
+    if (!title) return;
+    pane.scrollTop = 0;
+    title.focus({ preventScroll: true });
+    if (window.matchMedia("(max-width: 720px)").matches) pane.scrollIntoView({ block: "start" });
+  }
+
+  function focusResults() {
+    var buttons = $("#list").querySelectorAll("button[data-id]");
+    var original = Array.prototype.find.call(buttons, function (button) {
+      return button.getAttribute("data-id") === returnResultId;
+    });
+    (original || $("#search")).focus();
   }
 
   function renderDetail(id) {
@@ -144,18 +170,18 @@
       escapeHtml(node.story || "") +
       '</p><h2 tabindex="-1">' +
       escapeHtml(node.title) +
-      "</h2>" +
+      '</h2><button type="button" class="back-results">검색 결과로 돌아가기</button>' +
       (node.body ? renderBody(node.body) : "") +
       (choices || '<p class="empty">선택지 없음</p>');
 
+    pane.querySelector(".back-results").addEventListener("click", focusResults);
     pane.querySelectorAll("a.next").forEach(function (a) {
       a.addEventListener("click", function (ev) {
         ev.preventDefault();
         selectedId = a.getAttribute("data-next");
         syncSelection();
         renderDetail(selectedId);
-        pane.scrollTop = 0;
-        pane.querySelector('h2').focus();
+        focusDetail();
       });
     });
   }
