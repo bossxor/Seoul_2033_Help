@@ -49,6 +49,8 @@
     if (selectedId != null && !hits.some(function (node) { return String(node.id) === selectedId; })) {
       selectedId = null;
       returnResultId = null;
+    }
+    if (selectedId === null) {
       $("#detail").innerHTML = hits.length
         ? '<p class="empty">검색 결과에서 인카운터를 고르세요.</p>'
         : '<p class="empty">다른 단어로 검색해 보세요.</p>';

@@ -28,6 +28,11 @@ try {
     const context = await browser.newContext({viewport: {width, height: width === 320 ? 568 : 900}, reducedMotion: "reduce"});
     const page = await context.newPage();
     await page.goto(target);
+    const search = page.getByRole("searchbox");
+    await search.fill("missing-encounter-01938329");
+    assert.equal(await page.locator("#detail .empty").textContent(), "다른 단어로 검색해 보세요.");
+    await search.fill("");
+    assert.equal(await page.locator("#detail .empty").textContent(), "검색 결과에서 인카운터를 고르세요.");
     const first = page.locator("#list .result-button").first();
     await first.focus();
     const label = await first.locator("strong").textContent();
