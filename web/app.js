@@ -6,6 +6,9 @@
   var byId = {};
   var showRecommend = true;
   var selectedId = null;
+  var pageSize = 50;
+  var hits = [];
+  var visibleCount = 0;
 
   function boot() {
     var err = $("#error");
@@ -19,10 +22,10 @@
       for (var i = 0; i < nodes.length; i++) byId[nodes[i].id] = nodes[i];
       err.hidden = true;
       $("#search").addEventListener("input", renderList);
+      $("#more").addEventListener("click", function () { appendResults(true); });
       $("#recommend").addEventListener("change", function (e) {
         showRecommend = e.target.checked;
         if (selectedId) renderDetail(selectedId);
-        renderList();
       });
       renderList();
     } catch (e) {
@@ -34,27 +37,50 @@
   }
 
   function renderList() {
-    var q = $("#search").value;
-    var hits = S2033.searchNodes(nodes, q);
-    var ul = $("#list");
-    ul.innerHTML = "";
-    if (!hits.length) {
-      ul.innerHTML = '<li class="empty">결과 없음</li>';
-      return;
-    }
-    hits.forEach(function (n) {
-      var li = document.createElement("li");
-      if (n.id === selectedId) li.classList.add("active");
-      li.innerHTML =
-        "<strong>" + escapeHtml(n.title) + '</strong><span class="story">' +
-        escapeHtml(n.story || "") + "</span>";
-      li.addEventListener("click", function () {
-        selectedId = n.id;
-        renderList();
-        renderDetail(n.id);
-      });
-      ul.appendChild(li);
+    hits = S2033.searchNodes(nodes, $("#search").value);
+    $("#list").textContent = "";
+    visibleCount = 0;
+    appendResults(false);
+  }
+
+  function syncSelection() {
+    $("#list").querySelectorAll("button[data-id]").forEach(function (button) {
+      var active = button.getAttribute("data-id") === String(selectedId);
+      button.parentNode.classList.toggle("active", active);
+      button.setAttribute("aria-pressed", String(active));
     });
+  }
+
+  function appendResults(moveFocus) {
+    var ul = $("#list");
+    var end = Math.min(hits.length, visibleCount + pageSize);
+    var first = null;
+    for (var i = visibleCount; i < end; i++) {
+      var n = hits[i];
+      var li = document.createElement("li");
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "result-button";
+      button.setAttribute("data-id", n.id);
+      button.innerHTML = "<strong>" + escapeHtml(n.title) + '</strong><span class="story">' +
+        escapeHtml(n.story || "") + "</span>";
+      button.addEventListener("click", function (event) {
+        selectedId = event.currentTarget.getAttribute("data-id");
+        syncSelection();
+        renderDetail(selectedId);
+        $("#detail").scrollTop = 0;
+      });
+      li.appendChild(button);
+      ul.appendChild(li);
+      if (!first) first = button;
+    }
+    visibleCount = end;
+    syncSelection();
+    $("#result-count").textContent = hits.length
+      ? "검색 결과 " + hits.length + "건 · " + visibleCount + "건 표시"
+      : "검색 결과 없음";
+    $("#more").hidden = visibleCount >= hits.length;
+    if (moveFocus && first) first.focus();
   }
 
   function renderDetail(id) {
@@ -116,7 +142,7 @@
     pane.innerHTML =
       '<p class="muted">' +
       escapeHtml(node.story || "") +
-      "</p><h2>" +
+      '</p><h2 tabindex="-1">' +
       escapeHtml(node.title) +
       "</h2>" +
       (node.body ? renderBody(node.body) : "") +
@@ -126,9 +152,10 @@
       a.addEventListener("click", function (ev) {
         ev.preventDefault();
         selectedId = a.getAttribute("data-next");
-        renderList();
+        syncSelection();
         renderDetail(selectedId);
         pane.scrollTop = 0;
+        pane.querySelector('h2').focus();
       });
     });
   }

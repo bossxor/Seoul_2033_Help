@@ -266,3 +266,16 @@ header.app-bar p {
 }
 .choice .effects span.tone-good { color: var(--ok); }
 .choice .effects span.tone-bad { color: var(--danger); }
+
+#list .result-button {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  width: 100%;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+#list .result-button:focus-visible, #more:focus-visible { outline: 2px solid currentColor; }
+#result-count, #more { margin: 8px 12px; }

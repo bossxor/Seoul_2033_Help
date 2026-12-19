@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Seoul 2033 Help</title>
-  <link rel="stylesheet" href="./styles.css?v=14" />
+  <link rel="stylesheet" href="./styles.css?v=15" />
 </head>
 <body>
   <header class="app-bar">
@@ -15,6 +15,7 @@
   <div id="error" class="error-banner" hidden></div>
 
   <div class="toolbar">
+    <label for="search">검색</label>
     <input id="search" type="search" placeholder="인카운터·선택지 검색" autocomplete="off" />
     <label class="toggle">
       <input id="recommend" type="checkbox" checked />
@@ -24,16 +25,18 @@
 
   <div class="layout">
     <nav class="list-pane" aria-label="검색 결과">
+      <p id="result-count" role="status"></p>
       <ul id="list"></ul>
+      <button id="more" type="button" hidden>결과 더 보기</button>
     </nav>
     <main class="detail-pane" id="detail">
       <p class="empty">왼쪽에서 인카운터를 고르세요</p>
     </main>
   </div>
 
-  <script src="./encounters.data.js?v=14"></script>
-  <script src="./normalize.js?v=14"></script>
-  <script src="./effects.js?v=14"></script>
-  <script src="./app.js?v=14"></script>
+  <script src="./encounters.data.js?v=15"></script>
+  <script src="./normalize.js?v=15"></script>
+  <script src="./effects.js?v=15"></script>
+  <script src="./app.js?v=15"></script>
 </body>
 </html>
