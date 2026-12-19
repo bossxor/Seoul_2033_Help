@@ -68,38 +68,52 @@
     });
   }
 
+  function makeResult(n) {
+    var li = document.createElement("li");
+    var button = document.createElement("button");
+    button.type = "button";
+    button.className = "result-button";
+    button.setAttribute("data-id", n.id);
+    button.innerHTML = "<strong>" + escapeHtml(n.title) + '</strong><span class="story">' +
+      escapeHtml(n.story || "") + "</span>";
+    button.addEventListener("click", function (event) {
+      selectedId = event.currentTarget.getAttribute("data-id");
+      detailTrail = [];
+      returnResultId = selectedId;
+      syncSelection();
+      renderDetail(selectedId);
+      focusDetail();
+    });
+    li.appendChild(button);
+    return li;
+  }
+
   function appendResults(moveFocus) {
     var ul = $("#list");
     var end = Math.min(hits.length, visibleCount + pageSize);
     var first = null;
+    var pinned = ul.querySelector("[data-return-index]");
+    if (pinned && Number(pinned.dataset.returnIndex) < end) {
+      pinned.remove();
+      pinned = null;
+    }
     for (var i = visibleCount; i < end; i++) {
-      var n = hits[i];
-      var li = document.createElement("li");
-      var button = document.createElement("button");
-      button.type = "button";
-      button.className = "result-button";
-      button.setAttribute("data-id", n.id);
-      button.innerHTML = "<strong>" + escapeHtml(n.title) + '</strong><span class="story">' +
-        escapeHtml(n.story || "") + "</span>";
-      button.addEventListener("click", function (event) {
-        selectedId = event.currentTarget.getAttribute("data-id");
-        detailTrail = [];
-        returnResultId = selectedId;
-        syncSelection();
-        renderDetail(selectedId);
-        focusDetail();
-      });
-      li.appendChild(button);
-      ul.appendChild(li);
-      if (!first) first = button;
+      var li = makeResult(hits[i]);
+      ul.insertBefore(li, pinned);
+      if (!first) first = li.querySelector("button");
     }
     visibleCount = end;
     syncSelection();
-    $("#result-count").textContent = hits.length
-      ? "검색 결과 " + hits.length + "건 · " + visibleCount + "건 표시"
-      : "검색 결과 없음";
+    updateResultCount();
     $("#more").hidden = visibleCount >= hits.length;
     if (moveFocus && first) first.focus();
+  }
+
+  function updateResultCount() {
+    var count = visibleCount + ($("#list [data-return-index]") ? 1 : 0);
+    $("#result-count").textContent = hits.length
+      ? "검색 결과 " + hits.length + "건 · " + count + "건 표시"
+      : "검색 결과 없음";
   }
 
   function focusDetail() {
@@ -112,9 +126,27 @@
   }
 
   function focusResults() {
+    var target = hits.findIndex(function (node) { return String(node.id) === returnResultId; });
+    if (target < 0) {
+      target = hits.findIndex(function (node) { return String(node.id) === selectedId; });
+    }
+    // A broader filter may keep this detail but move it beyond page one.
+    if (target >= visibleCount) {
+      var list = $("#list");
+      var pinned = list.querySelector("[data-return-index]");
+      if (!pinned || Number(pinned.dataset.returnIndex) !== target) {
+        if (pinned) pinned.remove();
+        pinned = makeResult(hits[target]);
+        pinned.dataset.returnIndex = target;
+        list.appendChild(pinned);
+        syncSelection();
+        updateResultCount();
+      }
+    }
     var buttons = $("#list").querySelectorAll("button[data-id]");
+    var targetId = target >= 0 ? String(hits[target].id) : null;
     var original = Array.prototype.find.call(buttons, function (button) {
-      return button.getAttribute("data-id") === returnResultId;
+      return button.getAttribute("data-id") === targetId;
     });
     (original || $("#search")).focus();
   }

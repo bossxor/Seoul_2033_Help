@@ -57,6 +57,17 @@ try {
   assert.equal(await page.locator("#list button:focus").getAttribute("data-id"),id);
   await search.focus();
   await page.keyboard.press("Control+a");
+  await search.fill("");
+  assert.equal(await results.count(),50);
+  await page.getByRole("button",{name:"검색 결과로 돌아가기"}).click();
+  assert.equal(await page.evaluate(()=>document.activeElement.dataset.id),id,
+    "broadening the filter must not strand a retained detail beyond the first page");
+  assert.equal(await results.count(),51,"do not render thousands of intervening rows");
+  await more.click();
+  await more.click();
+  assert.equal(await results.count(),150,"the extra return result is folded into paging without a duplicate");
+  assert.equal(await results.evaluateAll((nodes,id)=>nodes.filter(n=>n.dataset.id===id).length,id),1);
+  await search.focus();
   await page.keyboard.insertText("no-such-scene-08438");
   assert.equal(await results.count(),0);
   assert.equal(await page.locator("#detail h2").count(),0);
